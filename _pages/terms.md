@@ -1,39 +1,41 @@
 ---
+layout: archive
 permalink: /terms/
-title: "Terms and Privacy Policy"
-modified: 2016-06-06
+title: "Visitor privacy"
+last_updated: 2026-12-31
+analytics: false
 ---
 
-{% include base_path %}
-{% include toc %}
+The map on my homepage counts visits, not individual people. A visit starts when
+you open a page after at least 30 minutes without loading another page on this
+site. Refreshing a page during that interval extends the same visit.
 
-## Privacy Policy
+## What the map shows
 
-The privacy of my visitors is extremely important. This Privacy Policy outlines the types of personal information that is received and collected and how it is used.
+Cloudflare estimates your location from your IP address. A campus network or VPN
+may put you in a different city. The map does not request GPS access.
 
-First and foremost, I will never share your email address or any other personal information to anyone without your direct consent.
+I keep daily visit counts by country, region and city, with approximate
+coordinates rounded to a tenth of a degree. The database does not store IP
+addresses, visitor IDs or browsing histories. The public map and its data feed
+show a city only when it has coordinates and at least three visits in the
+selected period. Totals include visits that cannot be mapped. Days begin at
+midnight UTC.
 
-### Log Files
+## Browser settings
 
-Like many other websites, this site uses log files to help learn about when, from where, and how often traffic flows to this site. The information in these log files include:
+The counter stores the time of your last page load in your browser's local
+storage under `jw:last-page`. It does not set a tracking cookie. Clearing this
+site's data removes the timestamp. The counter skips your visit if you block
+local storage or your browser signals Global Privacy Control or Do Not Track.
+This page does not run the counter.
 
-* Internet Protocol addresses (IP)
-* Types of browser
-* Internet Service Provider (ISP)
-* Date and time stamp
-* Referring and exit pages
-* Number of clicks
+## Hosting
 
-All of this information is not linked to anything that is personally identifiable.
+[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)
+hosts this site and logs IP addresses for security. Your browser contacts
+Cloudflare to send a visit count or load the map totals.
+[Cloudflare's service logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/)
+may include request details. These logs are separate from the map database.
 
-### Cookies and Web Beacons
-
-When you visit this site "convenience" cookies are stored on your computer when you submit a comment to help you log in faster to [Disqus](http://disqus.com) the next time you leave a comment.
-
-Third-party advertisers may also place and read cookies on your browser and/or use web beacons to collect information. This site has no access or control over these cookies. You should review the respective privacy policies on any and all third-party ad servers for more information regarding their practices and how to opt-out.
-
-If you wish to disable cookies, you may do so through your web browser options. Instructions for doing so can be found on the specific web browsers' websites.
-
-#### Google Analytics
-
-Google Analytics is a web analytics tool I use to help understand how visitors engage with this website. It reports website trends using cookies and web beacons without identifying individual visitors. You can read [Google Analytics Privacy Policy](http://www.google.com/analytics/learn/privacy.html).
+If you have questions about these statistics, [email me](mailto:{{ site.author.email }}).

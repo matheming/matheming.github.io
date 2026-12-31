@@ -4,4 +4,12 @@
 {% endif %}
 
 {% include analytics.html %}
+{% if jekyll.environment == 'production' and site.data.visitors.enabled and page.analytics != false %}
+  <script src="{{ '/assets/js/record-visit.js' | relative_url }}" defer></script>
+{% endif %}
+{% if page.url == '/' %}
+  {% if jekyll.environment == 'development' or site.data.visitors.enabled %}
+    <script src="{{ '/assets/js/visitors.js' | relative_url }}" defer></script>
+  {% endif %}
+{% endif %}
 {% include /comments-providers/scripts.html %}

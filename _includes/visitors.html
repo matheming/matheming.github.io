@@ -1,0 +1,50 @@
+<section class="visitors" id="visitors" aria-labelledby="visitors-title" data-api="{{ site.data.visitors.api | escape }}" hidden>
+  {% if jekyll.environment == 'development' %}
+    <script type="application/json" id="visitor-sample">{{ site.data.visitor_sample | jsonify }}</script>
+  {% endif %}
+  <div class="group-head">
+    <h2 id="visitors-title">Visitors</h2>
+    {% if jekyll.environment == 'development' %}<span class="sample-label">Simulated data</span>{% endif %}
+    <span class="visitor-total" hidden></span>
+    <button type="button" class="map-toggle" aria-expanded="true" aria-controls="visitor-body">
+      <span>Hide map</span>
+      <svg class="icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 11l5-5 5 5"/></svg>
+    </button>
+    <div class="visitor-period" role="group" aria-label="Time period">
+      <button type="button" aria-pressed="false">7 days</button>
+      <button type="button" aria-pressed="false">30 days</button>
+      <button type="button" aria-pressed="true">All time</button>
+    </div>
+  </div>
+  <div id="visitor-body">
+    <figure class="visitor-atlas">
+      <div class="visitor-map">
+        <img src="{{ '/images/visitor-land.svg' | relative_url }}" alt="World map of visits by city" width="960" height="448">
+        <div class="map-points" aria-hidden="true"></div>
+        <div class="map-caption" aria-hidden="true" hidden>
+          <strong></strong>
+          <span></span>
+        </div>
+      </div>
+      <figcaption>
+        <span class="map-legend"><span class="visit-unit">Visits</span>
+          <span><i data-count="10"></i>10</span><span><i data-count="50"></i>50</span><span><i data-count="150"></i>150</span>
+        </span>
+        <span>Map: Natural Earth</span>
+      </figcaption>
+    </figure>
+    <div class="visitor-stats">
+      <dl aria-live="polite" aria-atomic="true">
+        <div><dt class="visit-unit">Visits</dt><dd></dd></div>
+        <div><dt>Countries</dt><dd></dd></div>
+        <div><dt>Cities</dt><dd></dd></div>
+      </dl>
+      <div class="city-header">
+        <h3 class="kicker">Top cities</h3>
+        <button type="button" aria-expanded="false" aria-controls="visitor-cities">All cities</button>
+      </div>
+      <ol id="visitor-cities" aria-label="Visits by city"></ol>
+      <p class="visit-note" role="status" hidden></p>
+    </div>
+  </div>
+</section>

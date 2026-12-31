@@ -14,3 +14,6 @@
 @import "vendor/font-awesome/brands";
 @import "vendor/magnific-popup/magnific-popup";
 @import "custom";
+{% if jekyll.environment == 'development' or site.data.visitors.enabled %}
+@import "visitors";
+{% endif %}

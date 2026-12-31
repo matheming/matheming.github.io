@@ -1,0 +1,3 @@
+# Production opt-in only. Jekyll development never submits visits.
+enabled: true
+api: https://matheming-visitor-api.muxingxmathemi.workers.dev

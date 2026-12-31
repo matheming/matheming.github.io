@@ -38,3 +38,7 @@ redirect_from:
     {% include resources.html compact=true %}
   </section>
 </div>
+
+{% if jekyll.environment == 'development' or site.data.visitors.enabled %}
+  {% include visitors.html %}
+{% endif %}
