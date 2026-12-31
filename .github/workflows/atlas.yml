@@ -7,7 +7,7 @@ on:
     branches: [master]
     paths:
       - '.github/atlas/**'
-      - '.github/workflows/atlas.yml'
+      # Workflow-only maintenance should not start a new literature scan.
 
 concurrency:
   group: update-fma-atlas
@@ -64,7 +64,7 @@ jobs:
     needs: scan
     name: "Publish (AI ${{ needs.scan.outputs.ai }})"
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 18
     permissions:
       contents: write
       pages: write
@@ -95,7 +95,11 @@ jobs:
           fi
       - name: Verify published bytes
         run: |
-          for i in {1..30}; do
+          # Pages can queue a replacement build for five minutes before deployment starts.
+          deadline=$((SECONDS + 840))
+          i=0
+          while (( SECONDS < deadline )); do
+            i=$((i + 1))
             if curl -fsSL --max-time 12 "https://matheming.github.io/model-averaging/?run=$GITHUB_RUN_ID&check=$i" | cmp -s - model-averaging/index.html; then
               echo 'Verified [public atlas](https://matheming.github.io/model-averaging/).' >> "$GITHUB_STEP_SUMMARY"
               exit 0
