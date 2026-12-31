@@ -56,9 +56,9 @@ redirect_from:
         <span><strong>Research</strong><small>Papers and current academic work</small></span>
         <span class="academic-links__arrow">→</span>
       </a>
-      <a href="/model-averaging/">
+      <a href="/exploration/">
         <span class="academic-links__number">02</span>
-        <span><strong>Frequentist Model Averaging Atlas</strong><small>Explore papers, citation networks, and journals (in Chinese)</small></span>
+        <span><strong>Exploration</strong><small>Model averaging atlas and history of statistics</small></span>
         <span class="academic-links__arrow">→</span>
       </a>
       <a href="/talks/">
@@ -72,14 +72,5 @@ redirect_from:
         <span class="academic-links__arrow">→</span>
       </a>
     </div>
-  </section>
-
-  <section class="academic-resource">
-    <div>
-      <p class="academic-resource__label">A small resource</p>
-      <h2>Timeline of Statistics</h2>
-      <p>A standalone knowledge-sharing piece about the history of statistics.</p>
-    </div>
-    <a class="academic-resource__link" href="/files/timeline.pdf">Open PDF <span>↗</span></a>
   </section>
 </main>
