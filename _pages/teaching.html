@@ -2,12 +2,11 @@
 layout: archive
 title: "Teaching"
 permalink: /teaching/
-author_profile: true
+section: events
 excerpt: "Courses, teaching assistance, and academic instruction experience."
 ---
 
-{% include base_path %}
-
-{% for post in site.teaching reversed %}
-  {% include archive-single.html %}
-{% endfor %}
+<div class="feature">
+  <div>{% include teaching-list.html full=true %}</div>
+  <img class="figure" src="{{ '/images/probability.svg' | relative_url }}" alt="A binomial distribution with its normal approximation">
+</div>

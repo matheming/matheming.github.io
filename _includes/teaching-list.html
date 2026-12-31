@@ -1,0 +1,12 @@
+{% assign course_heading = "h3" %}
+{% if include.full %}{% assign course_heading = "h2" %}{% endif %}
+{% for course in site.teaching reversed %}
+  <article class="entry">
+    <p class="kicker">{% if course.term %}{{ course.term | escape }}{% else %}{{ course.date | date: "%Y" }}{% endif %}</p>
+    <{{ course_heading }}><a href="{{ course.url | relative_url }}">{{ course.title | escape }}</a></{{ course_heading }}>
+    <p class="source">{% if course.role %}{{ course.role | escape }} &middot; {% endif %}{{ course.type | escape }} &middot; {{ course.venue | escape }}</p>
+    {% if include.full %}
+      <a class="more" href="{{ course.url | relative_url }}">Course details {% include icon.html name="arrow" %}</a>
+    {% endif %}
+  </article>
+{% endfor %}

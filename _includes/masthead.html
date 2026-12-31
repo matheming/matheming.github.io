@@ -1,23 +1,29 @@
-{% include base_path %}
-
-<div class="masthead">
-  <div class="masthead__inner-wrap">
-    <div class="masthead__menu">
-      <nav id="site-nav" class="greedy-nav">
-        <button><div class="navicon"></div></button>
-        <ul class="visible-links">
-          <li class="masthead__menu-item masthead__menu-item--lg"><a href="{{ base_path }}/">{{ site.title }}</a></li>
-          {% for link in site.data.navigation.main %}
-            {% if link.url contains 'http' %}
-              {% assign domain = '' %}
-              {% else %}
-              {% assign domain = base_path %}
-            {% endif %}
-            <li class="masthead__menu-item"><a href="{{ domain }}{{ link.url }}">{{ link.title }}</a></li>
-          {% endfor %}
-        </ul>
-        <ul class="hidden-links hidden"></ul>
-      </nav>
-    </div>
+{% capture navigation %}
+<nav class="site-nav" aria-label="Main">
+  {% for item in site.data.navigation.main %}
+    {% assign current = false %}
+    {% if page.url == item.url %}
+      {% assign current = "page" %}
+    {% elsif item.collection and page.collection == item.collection %}
+      {% assign current = "location" %}
+    {% endif %}
+    <a href="{{ item.url | relative_url }}"{% if current %} aria-current="{{ current }}"{% endif %}>{{ item.title | escape }}</a>
+  {% endfor %}
+</nav>
+{% endcapture %}
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="{{ '/' | relative_url }}" aria-label="{{ site.title | escape }}, home">
+      <svg viewBox="0 0 51 34" aria-hidden="true">
+        <path d="M1 29C12 29 14 5 23 5S32 29 50 29" stroke="#096969" stroke-width="2.3"/>
+        <path d="M1 29C13 29 14 13 31 13S41 29 50 29" stroke="#978151"/>
+        <path d="M1 29H50" stroke-width="1"/>
+      </svg>JW
+    </a>
+    {{ navigation }}
+    <details class="mobile-menu">
+      <summary>Menu {% include icon.html name="menu" %}</summary>
+      {{ navigation }}
+    </details>
   </div>
-</div>
+</header>

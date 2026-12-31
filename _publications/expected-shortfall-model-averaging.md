@@ -2,6 +2,8 @@
 title: "Expected Shortfall Model Averaging"
 collection: publications
 category: working_papers
+figure: /images/expected-shortfall.svg
+figure_alt: "Expected shortfall is the mean loss in the shaded tail beyond VaR."
 permalink: /publication/expected-shortfall-model-averaging/
 date: 2026-08-27
 authors: "Jianming Wu, Xinyu Zhang, Jie Zeng"

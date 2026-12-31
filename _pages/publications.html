@@ -2,26 +2,7 @@
 layout: archive
 title: "Research"
 permalink: /publications/
-author_profile: true
+section: research
 ---
 
-<section aria-labelledby="working-papers-title">
-  <h2 id="working-papers-title" class="archive__section-title">Working Papers</h2>
-  {% assign working_papers = site.publications | where: "category", "working_papers" | sort: "date" | reverse %}
-  {% for post in working_papers %}
-    {% include research-item.html %}
-  {% else %}
-    <p class="empty-state">No working papers listed yet.</p>
-  {% endfor %}
-</section>
-
-<section aria-labelledby="publications-title">
-  <h2 id="publications-title" class="archive__section-title">Publications</h2>
-  {% for post in site.publications reversed %}
-    {% unless post.category == "working_papers" %}
-      {% include research-item.html %}
-    {% endunless %}
-  {% endfor %}
-</section>
-
-
+{% include research-groups.html %}

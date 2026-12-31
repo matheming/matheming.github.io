@@ -1,0 +1,11 @@
+# Record counts are snapshots of the two standalone atlas datasets on this date.
+- title: Frequentist Model Averaging Atlas
+  slug: model-averaging
+  records: "1,082"
+  snapshot: 2026-12-31
+  description: Trace citations between papers, search by topic, or see which journals publish work on model averaging.
+- title: Ranking & Selection Atlas
+  slug: ranking-and-selection
+  records: "877"
+  snapshot: 2026-12-31
+  description: Explore how researchers choose among simulated systems, from sequential selection to budget allocation. Follow citations, browse journals or start with the reading guide.

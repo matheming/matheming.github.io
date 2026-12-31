@@ -1,0 +1,32 @@
+<svg viewBox="0 0 382 227" xmlns="http://www.w3.org/2000/svg" role="img">
+  <title>Relative error example</title>
+  <desc>The teal line is a perfect forecast. The orange line is 20% higher at every positive actual value.</desc>
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(26)">
+      <rect width="7" height="7" fill="#f6e4cd"/>
+      <path d="M0 0V7" stroke="#bf6436" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <!-- Actual values increase by 2.6 pixels per unit, forecasts by 1.1. -->
+  <g fill="none" stroke-width="1.6" stroke="#65808b">
+    <path d="M50 22V174H373m-5 -4 5 4 -5 4M46 27l4 -5 4 5"/>
+    <path d="M50 108H180V174M50 42H310V174" stroke-dasharray="5 6" opacity=".7"/>
+  </g>
+  <path d="M50 174L336 28.8V53Z" fill="url(#hatch)"/>
+  <path d="M50 174L336 53" stroke="#1c7076" stroke-width="3.6"/>
+  <path d="M50 174L336 28.8" stroke="#b25223" stroke-width="3.6"/>
+  <g fill="#b25223">
+    <circle cx="180" cy="108" r="5"/>
+    <circle cx="310" cy="42" r="5"/>
+  </g>
+  <g font-family="Baskerville,Georgia,serif" font-size="23" fill="#375568" text-anchor="middle">
+    <text x="23" y="49">120</text>
+    <text x="23" y="115">60</text>
+    <text x="180" y="201">50</text>
+    <text x="310" y="201">100</text>
+    <text x="111" y="29" font-style="italic">Forecast</text>
+    <text x="92" y="201" font-style="italic">Actual</text>
+    <text x="158" y="78" font-style="italic" font-size="24" fill="#99451c">Example: +20%</text>
+    <text x="252" y="134" font-style="italic" fill="#14686f">y = x</text>
+  </g>
+</svg>

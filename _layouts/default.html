@@ -1,31 +1,20 @@
 ---
 layout: compress
 ---
-
-{% include base_path %}
-
 <!doctype html>
 <html lang="{{ site.locale | slice: 0,2 }}" class="no-js">
   <head>
     {% include head.html %}
     {% include head/custom.html %}
   </head>
-
-  <body>
-
-    {% include browser-upgrade.html %}
+  <body id="top">
     {% include masthead.html %}
-
-    {{ content }}
-
-    <div class="page__footer">
-      <footer>
-        {% include footer/custom.html %}
-        {% include footer.html %}
-      </footer>
-    </div>
-
+    <main class="wrap" id="main">
+      {{ content }}
+    </main>
+    <footer class="wrap site-footer">
+      {% include footer.html %}
+    </footer>
     {% include scripts.html %}
-
   </body>
 </html>

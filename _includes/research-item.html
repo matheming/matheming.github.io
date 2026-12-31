@@ -1,24 +1,40 @@
-<div class="list__item">
-  <article class="archive__item">
-    <h3 class="archive__item-title">
-      {% if post.paperurl %}
-        <a href="{{ post.paperurl }}">{{ post.title }}</a>
-      {% else %}
-        {{ post.title }}
+{% assign paper = include.paper %}
+{% assign year = paper.date | date: "%Y" %}
+{% assign illustrated = false %}
+{% if paper.figure and include.compact != true and include.detail != true %}
+  {% assign illustrated = true %}
+{% endif %}
+<article class="paper{% if illustrated %} illustrated{% endif %}">
+  {% if illustrated %}<div>{% endif %}
+  {% if include.featured %}
+    <p class="kicker"><time>{{ year }}</time>{% if paper.category == 'working_papers' %}Working paper{% else %}Publication{% endif %}</p>
+  {% endif %}
+  {% unless include.detail %}
+    {% if include.compact %}<h4>{% else %}<h3>{% endif %}
+      {% if paper.paperurl %}<a href="{{ paper.paperurl | escape }}">{{ paper.title | escape }}</a>{% else %}{{ paper.title | escape }}{% endif %}
+    {% if include.compact %}</h4>{% else %}</h3>{% endif %}
+  {% endunless %}
+  {% if paper.authors %}
+    <p class="authors">{{ paper.authors | escape | replace: 'Jianming Wu', '<strong>Jianming Wu</strong>' }}</p>
+  {% endif %}
+  {% unless paper.venue contains "arXiv:" and paper.paperurl %}
+    {% if paper.venue %}<p class="source"><i>{{ paper.venue | escape }}</i>{% unless include.featured %}, {{ year }}{% endunless %}</p>{% endif %}
+  {% endunless %}
+  {% if paper.paperurl or paper.slidesurl %}
+    <div class="paper-links">
+      {% if paper.paperurl %}
+        <a href="{{ paper.paperurl | escape }}">{% if paper.venue contains "arXiv:" %}{{ paper.venue | escape }}{% else %}Paper{% endif %} {% include icon.html name="external" %}</a>
       {% endif %}
-    </h3>
-    {% if post.authors %}
-      <p class="archive__item-meta">{{ post.authors | escape | replace: 'Jianming Wu', '<strong>Jianming Wu</strong>' }}</p>
-    {% endif %}
-    {% if post.venue %}
-      <p class="archive__item-meta"><i>{{ post.venue }}</i>, {{ post.date | date: "%Y" }}</p>
-    {% endif %}
-    {% if post.paperurl or post.slidesurl %}
-      <p class="archive__item-links">
-        {% if post.paperurl %}<a href="{{ post.paperurl }}">Paper</a>{% endif %}
-        {% if post.paperurl and post.slidesurl %} &middot; {% endif %}
-        {% if post.slidesurl %}<a href="{{ post.slidesurl }}">Code</a>{% endif %}
-      </p>
-    {% endif %}
-  </article>
-</div>
+      {% if paper.slidesurl %}<a href="{{ paper.slidesurl | escape }}">Code {% include icon.html name="external" %}</a>{% endif %}
+      {% unless include.featured %}
+        {% if paper.venue contains "arXiv:" or paper.venue == nil %}<time>{{ year }}</time>{% endif %}
+      {% endunless %}
+    </div>
+  {% endif %}
+  {% if illustrated %}
+    </div>
+    <a class="paper-figure" href="{{ paper.paperurl | default: paper.url | relative_url }}">
+      <img src="{{ paper.figure | relative_url }}" width="382" height="227" alt="{{ paper.figure_alt | escape }}">
+    </a>
+  {% endif %}
+</article>

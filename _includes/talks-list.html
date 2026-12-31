@@ -1,0 +1,14 @@
+{% assign talk_heading = "h3" %}
+{% if include.full %}{% assign talk_heading = "h2" %}{% endif %}
+{% for talk in site.talks reversed %}
+  <article class="entry">
+    <p class="kicker">{% if talk.display_date %}{{ talk.display_date | escape }}{% else %}{{ talk.date | date: "%B %Y" }}{% endif %}</p>
+    <{{ talk_heading }}><a href="{{ talk.paperurl | default: talk.url | relative_url }}">{{ talk.title | escape }}</a></{{ talk_heading }}>
+    <p class="source">{{ talk.location | escape }}</p>
+    {% if talk.paperurl and include.full %}
+      <a class="more" href="{{ talk.paperurl | escape }}">Paper {% include icon.html name="external" %}</a>
+    {% endif %}
+  </article>
+{% else %}
+  <p>No talks are listed here yet.</p>
+{% endfor %}

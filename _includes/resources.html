@@ -1,0 +1,27 @@
+{% for atlas in site.data.atlases %}
+  <a class="atlas" href="{{ atlas.slug | prepend: '/' | append: '/' | relative_url }}">
+    <img class="network" src="{{ atlas.slug | prepend: '/images/' | append: '.svg' | relative_url }}" width="124" height="100" alt="">
+    <div>
+      {% if include.compact %}
+        <h3>{{ atlas.title | escape }}</h3>
+      {% else %}
+        <h2>{{ atlas.title | escape }}</h2>
+        <p class="description">{{ atlas.description | escape }}</p>
+      {% endif %}
+      <p class="source" title="Snapshot from {{ atlas.snapshot | date: '%B %-d, %Y' }}">{{ atlas.records }} records{% unless include.compact %} as of {{ atlas.snapshot | date: '%B %-d, %Y' }}{% endunless %} &middot; <span lang="zh">中文</span> / English</p>
+    </div>
+    {% include icon.html name="arrow" %}
+  </a>
+{% endfor %}
+<a class="timeline" href="{{ '/files/timeline.pdf' | relative_url }}">
+  {% include icon.html name="file" %}
+  <div>
+    {% if include.compact %}
+      Timeline of Statistics <small>PDF</small>
+    {% else %}
+      <h2>Timeline of Statistics&nbsp;<small>PDF</small></h2>
+      <p class="description">A timeline of people and ideas in the history of statistics.</p>
+    {% endif %}
+  </div>
+  {% include icon.html name="external" %}
+</a>

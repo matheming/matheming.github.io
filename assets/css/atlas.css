@@ -1,0 +1,39 @@
+/* The standalone HTML downloads retain their built-in styles and controls. */
+body {
+  --teal: #086c6e;
+  --line: #ced9d9;
+  --muted: #536a75;
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", serif;
+  color: #102e42;
+  background: linear-gradient(126deg, #fdfdf9 28%, #f7faf8 100%);
+  font-family: "Avenir Next", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.atlas-nav[hidden] {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 3vw;
+  border-bottom: 1px solid var(--line);
+  color: var(--teal);
+  font-weight: 600;
+}
+.atlas-nav .home { color: #102e42; font: bold 24px/1.2 var(--serif); }
+.atlas-nav a:hover { color: #9c451d; background: transparent; }
+header { background: transparent; }
+header .logo { display: none; }
+h1, .paper h2, dialog h2 { font-family: var(--serif); font-weight: 600; }
+h1 { font-size: clamp(21px, 2.2vw, 30px); letter-spacing: .01em; }
+.tools, .tools .filters { flex-wrap: wrap; }
+article, aside { border-radius: 6px; box-shadow: none; }
+.tabs, .tabs button, .btn, select, .search, .language, .language button { border-radius: 5px; }
+.tabs .on { color: var(--teal); }
+
+@media (max-width: 1100px) {
+  .atlas-nav[hidden] { padding-inline: 2vw; }
+}
+@media (max-width: 630px) {
+  .atlas-nav[hidden] { padding: 8px 12px; font-size: 13px; }
+  .atlas-nav .home { font-size: 21px; }
+  h1 { font-size: 17px; }
+}

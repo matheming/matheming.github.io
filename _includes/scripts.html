@@ -1,4 +1,6 @@
-<script src="{{ base_path }}/assets/js/main.min.js"></script>
+{% if page.layout == 'single' or page.layout == 'splash' %}
+  <script src="{{ '/assets/js/main.min.js' | relative_url }}"></script>
+{% endif %}
 
 {% include analytics.html %}
 {% include /comments-providers/scripts.html %}

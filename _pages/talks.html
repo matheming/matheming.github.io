@@ -2,23 +2,13 @@
 layout: archive
 title: "Talks and presentations"
 permalink: /talks/
-author_profile: true
+section: events
 excerpt: "A record of invited talks, presentations, and research communication."
 ---
 
-{% if site.talkmap_link == true %}
-
-<p style="text-decoration:underline;"><a href="/talkmap.html">See a map of all the places I've given a talk!</a></p>
-
-{% endif %}
-
-{% for post in site.talks reversed %}
-  <div class="list__item">
-    <article class="archive__item">
-      <h2 class="archive__item-title"><a href="{{ post.paperurl | default: post.url | relative_url }}">{{ post.title }}</a></h2>
-      <p class="archive__item-meta">{{ post.display_date }} &middot; {{ post.location }}</p>
-    </article>
-  </div>
-{% else %}
-  <p class="empty-state">No talks are listed here yet.</p>
-{% endfor %}
+<div class="feature">
+  <div>{% include talks-list.html full=true %}</div>
+  {% assign latest = site.talks | last %}
+  {% if latest.figure %}<img class="figure" src="{{ latest.figure | relative_url }}" alt="">{% endif %}
+</div>
+{% if site.talkmap_link %}<a class="more" href="{{ '/talkmap.html' | relative_url }}">Talk map {% include icon.html name="arrow" %}</a>{% endif %}

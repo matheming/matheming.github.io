@@ -1,0 +1,20 @@
+{% assign working = site.publications | where: "category", "working_papers" | sort: "date" | reverse %}
+{% assign published = site.publications | where_exp: "entry", "entry.category != 'working_papers'" | sort: "date" | reverse %}
+<section class="ledger" id="working-papers">
+  {% if include.compact %}<h3 class="kicker">Working Papers</h3>{% else %}<h2>Working Papers</h2>{% endif %}
+  <div>
+    {% for item in working %}
+      {% include research-item.html paper=item compact=include.compact %}
+    {% else %}
+      <p>No working papers listed yet.</p>
+    {% endfor %}
+  </div>
+</section>
+<section class="ledger" id="publications">
+  {% if include.compact %}<h3 class="kicker">Publications</h3>{% else %}<h2>Publications</h2>{% endif %}
+  <div>
+    {% for item in published %}
+      {% include research-item.html paper=item compact=include.compact %}
+    {% endfor %}
+  </div>
+</section>
