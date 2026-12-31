@@ -1,0 +1,115 @@
+name: Refresh Ranking and Selection Atlas
+on:
+  schedule:
+    - cron: '30 1 * * 1'  # 09:30 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/rs/**'
+      # Workflow-only maintenance should not start a new literature scan.
+
+concurrency:
+  group: update-rs-atlas
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    outputs:
+      ai: ${{ steps.refresh.outputs.ai }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test screening and version matching
+        run: python3 .github/rs/test_refresh.py
+      - name: Start local Qwen inference (no external inference API)
+        timeout-minutes: 6
+        continue-on-error: true
+        run: bash .github/atlas/start-model.sh
+      - name: Search public Wanfang records
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wf" --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
+          NODE_PATH="$RUNNER_TEMP/wf/node_modules" node .github/rs/wanfang.cjs "$RUNNER_TEMP/wanfang.json"
+      - name: Check sources, classify new candidates, merge and validate
+        id: refresh
+        run: python3 .github/rs/refresh.py "$RUNNER_TEMP/wanfang.json"
+      - name: Test both languages on desktop and mobile
+        run: python3 .github/rs/browser_test.py
+      - name: Save candidates and source coverage
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: screening-report
+          path: report.json
+          retention-days: 30
+      - name: Save tested HTML
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: atlas-page
+          path: ranking-and-selection/index.html
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: scan
+    name: "Publish (AI ${{ needs.scan.outputs.ai }})"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: atlas-page
+          path: ${{ runner.temp }}/tested
+      - name: Commit only the tested atlas on the original branch tip
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/master | cut -f1)" = "$GITHUB_SHA"
+          page=ranking-and-selection/index.html
+          cp "$RUNNER_TEMP/tested/index.html" "$page"
+          if ! git diff --quiet -- "$page"; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Refresh Ranking and Selection Atlas ($(TZ=Asia/Shanghai date +%F))" -- "$page"
+            git push origin HEAD:master
+          fi
+      - name: Request branch-based Pages build if the live content differs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Allow an automatic Pages build to finish before requesting a fallback build.
+          for attempt in 1 2 3 4; do
+            if curl -fsSL --max-time 12 "https://matheming.github.io/ranking-and-selection/?run=$GITHUB_RUN_ID&try=$attempt" | cmp -s - ranking-and-selection/index.html; then exit 0; fi
+            sleep 15
+          done
+          if ! curl -fsSL --max-time 20 "https://matheming.github.io/ranking-and-selection/?before=$GITHUB_RUN_ID" | cmp -s - ranking-and-selection/index.html; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
+      - name: Verify published bytes
+        run: |
+          # Pages can queue a replacement build for five minutes before deployment starts.
+          deadline=$((SECONDS + 840))
+          i=0
+          while (( SECONDS < deadline )); do
+            i=$((i + 1))
+            if curl -fsSL --max-time 12 "https://matheming.github.io/ranking-and-selection/?run=$GITHUB_RUN_ID&check=$i" | cmp -s - ranking-and-selection/index.html; then
+              echo 'Verified [public atlas](https://matheming.github.io/ranking-and-selection/).' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 12
+          done
+          echo '::error::The live HTML still differs from the tested page.'
+          exit 1

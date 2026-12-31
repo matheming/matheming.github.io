@@ -58,7 +58,7 @@ redirect_from:
       </a>
       <a href="/exploration/">
         <span class="academic-links__number">02</span>
-        <span><strong>Exploration</strong><small>Model averaging atlas and history of statistics</small></span>
+        <span><strong>Exploration</strong><small>Model averaging, ranking &amp; selection, and the history of statistics</small></span>
         <span class="academic-links__arrow">→</span>
       </a>
       <a href="/talks/">
