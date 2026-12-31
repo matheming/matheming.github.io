@@ -56,13 +56,18 @@ redirect_from:
         <span><strong>Research</strong><small>Papers and current academic work</small></span>
         <span class="academic-links__arrow">→</span>
       </a>
-      <a href="/talks/">
+      <a href="/model-averaging/">
         <span class="academic-links__number">02</span>
+        <span><strong>Frequentist Model Averaging Atlas</strong><small>Explore papers, citation networks, and journals (in Chinese)</small></span>
+        <span class="academic-links__arrow">→</span>
+      </a>
+      <a href="/talks/">
+        <span class="academic-links__number">03</span>
         <span><strong>Talks</strong><small>Presentations and research communication</small></span>
         <span class="academic-links__arrow">→</span>
       </a>
       <a href="https://github.com/matheming">
-        <span class="academic-links__number">03</span>
+        <span class="academic-links__number">04</span>
         <span><strong>GitHub</strong><small>Code, repositories, and side projects</small></span>
         <span class="academic-links__arrow">→</span>
       </a>
