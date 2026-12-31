@@ -163,5 +163,3 @@ def merge(db,batch):
         for p in db:p.pop('new',None)
         for p in added:p['new']=1
     validate(db)
-
-

@@ -84,7 +84,7 @@ def decide(db,found,online=True):
                 changes.append(dict(match=old['id'],ax=ax,ay=p['ay'],at=p['t']))
                 merge(db,changes[-1:])
                 continue
-            if old.get('pre') and p.get('kind') in ('journal-article','article') and not key.startswith('10.48550/') and not BAD.search(p['t']) and key:
+            if old.get('pre') and not old.get('cn') and p.get('kind') in ('journal-article','article') and not key.startswith('10.48550/') and not BAD.search(p['t']) and key:
                 if online:enrich(p)
                 if p.get('id') and any(q!=old and p['id'] in (q['id'],q.get('oaId')) for q in db):
                     pending.append(p)
@@ -175,11 +175,13 @@ def main():
     found,counts,errors=scan()
     wf=Path(sys.argv[1])
     if wf.is_file():
-        rows=json.loads(wf.read_text())
+        data=json.loads(wf.read_text())
+        rows=data['papers']
+        if data['pages']<3:errors['Wanfang remaining']='incomplete search'
         counts['Wanfang']=len(rows)
         found+=rows
     else:errors['Wanfang']='No public results available'
-    for p in found:
+    for p in list(found):
         if 'summary' in p and p['source']=='arXiv' and p.get('published_doi') and DOI.fullmatch(doi(p['published_doi'])):
             # A previously indexed preprint can now have a publication DOI.
             if not any(x.get('ax')==p['ax'] for x in db):continue
@@ -193,7 +195,7 @@ def main():
     changes,pending=decide(db,found)
     link(db,found,changes)
     labels={'arXiv':'arXiv','Crossref model averaging':'Crossref (EN)','OpenAlex model averaging':'OpenAlex (EN)',
-            'Crossref 模型平均':'Crossref (ZH)','OpenAlex 模型平均':'OpenAlex (ZH)','Wanfang':'Wanfang'}
+            'Crossref 模型平均':'Crossref (ZH)','OpenAlex 模型平均':'OpenAlex (ZH)','Wanfang':'Wanfang','Wanfang remaining':'Wanfang (partial)'}
     ok=[labels[k] for k in labels if k in counts]
     missing=[labels[k] for k in labels if k in errors]
     result=render(s,changes,ok,missing)
