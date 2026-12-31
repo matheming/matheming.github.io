@@ -1,0 +1,211 @@
+"""Unattended screening. Network responses never supply HTML, code or shell arguments."""
+import copy
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from urllib.parse import quote
+from atlas import PAGE, TODAY, DB_PATTERN, get, get_oa, doi, merge, names, norm, records, scan, validate
+
+DOI = re.compile(r'10\.\d{4,9}/[-._;()/:a-z0-9+]+',re.I)
+AX = re.compile(r'\d{4}\.\d{4,5}')
+BAD = re.compile(r'bayes|贝叶|federated|parameter averaging|model merging|averaging (?:neural )?network weights|language model|model soup|replication package|corrigendum|erratum|retract|supplementary|withdrawn|addendum|联邦学习|参数平均',re.I)
+MAIN = re.compile(r'\b(?:model[- ]averag(?:ing|ed|e)|averaging estimators?)\b|模型平均',re.I)
+STRONG = re.compile(r'frequentist model[- ]averag|jackknife model[- ]averag|mallows.{0,22}model[- ]averag|cross[- ]validat\w*.{0,25}model[- ]averag|频率(?:学派|学)?模型平均|刀切模型平均|交叉验证.{0,10}模型平均',re.I)
+METHOD = re.compile(r'asymptotic(?:ally)? optim|oracle (?:risk|inequalit)|jackknife|mallows|cross[- ]valid|model[- ]averag\w* estimat|least[- ]squares model averag|frequentist|最小二乘|交叉验证|分位数回归|渐近最优|频率学|刀切|模型平均估计',re.I)
+TOPICS = ['mallows|least.squares|最小二乘','jackknife|cross.valid|刀切|交叉验证','inference|model selection|confidence|推断|模型选择|置信','high.dimensional|machine learning|高维|机器学习','forecast|time.series|autoregressive|时间序列|自回归','regression|linear|回归|线性']
+
+
+def topic(t):
+    return next((i for i,rx in enumerate(TOPICS) if re.search(rx,t,re.I)),6)
+
+
+def safe(p):
+    for v in [p.get(k,'') for k in ('t','j','v','issue','p','en','at')]+p.get('a',[]):
+        if not isinstance(v,str) or len(v)>700 or re.search(r'[<>\x00-\x1f]|^\s*[=+@-]',v):return False
+    if not (p.get('t') and p.get('j') and p.get('a') and all(p['a']) and 1900<=p.get('y',0)<=TODAY.year):
+        return False
+    if p.get('ax') and not AX.fullmatch(p['ax']):return False
+    if p.get('d') and not DOI.fullmatch(p['d']):return False
+    if p.get('cn') and p['cn'] not in {'期刊','硕士','博士'}:return False
+    if p.get('wf') and not re.fullmatch(r'https://d\.wanfangdata\.com\.cn/(?:periodical|thesis)/[A-Za-z0-9%_+=.-]+',p['wf']):return False
+    return bool(p.get('wf') or p.get('d'))
+
+
+def screen(p):
+    if not safe(p) or p.get('truncated'):return False
+    t=p['t']
+    abstract=p.get('summary','')
+    source=p['source']
+    if BAD.search(t) or re.search('bayesian model averag|贝叶斯模型平均|federated learning|model merging',abstract,re.I):return False
+    if source not in ('Wanfang','arXiv') and p.get('kind') not in ('article','journal-article','proceedings-article'):
+        return False
+    if source!='arXiv' and p.get('d','').startswith(('10.48550/','10.5281/','10.6084/','10.2139/')):return False
+    if source=='arXiv' and re.search('withdrawn',abstract,re.I):return False
+    return bool(STRONG.search(t) or (MAIN.search(t) and METHOD.search(t+' '+abstract))
+                or (STRONG.search(abstract) and re.search(r'we (?:propose|develop|introduce)',abstract,re.I)))
+
+
+def same_authors(x,y):
+    def surnames(p):
+        return {norm(n.split()[-1]) for n in p['a'] if n.strip()}
+    return len(x['a'])==len(y['a']) and surnames(x)==surnames(y)
+
+
+def enrich(p):
+    # Read-only lookups by verified DOI. Missing citation counts stay unknown.
+    if p.get('id') or not p.get('d'):return
+    try:
+        x=get_oa(json.loads(get('https://api.openalex.org/works/https://doi.org/'+quote(p['d'],safe='/'))))
+        if doi(x['d'])==p['d'] and names(x)&names(p):
+            p.update({k:x[k] for k in ('id','r','oa')})
+    except Exception:
+        print('Citation metadata unavailable for one item')
+    time.sleep(.4)
+
+
+def decide(db,found,online=True):
+    pending=[]
+    changes=[]
+    for p in sorted(found,key=lambda x: x['source']=='arXiv'):
+        key=doi(p.get('d'))
+        ax=p.get('ax')
+        if key and any(doi(q['d'])==key for q in db):continue
+        if ax and any(q.get('ax')==ax for q in db):continue
+        if not safe(p):
+            pending.append(p)
+            continue
+        matches=[q for q in db if names(p)&names(q)]
+        if matches and len(matches)==1 and same_authors(matches[0],p):
+            old=matches[0]
+            if ax and not old.get('ax') and not old.get('cn') and not old.get('pre') and (not p.get('published_doi') or doi(p['published_doi'])==doi(old['d'])):
+                changes.append(dict(match=old['id'],ax=ax,ay=p['ay'],at=p['t']))
+                merge(db,changes[-1:])
+                continue
+            if old.get('pre') and p.get('kind') in ('journal-article','article') and not key.startswith('10.48550/') and not BAD.search(p['t']) and key:
+                if online:enrich(p)
+                if p.get('id') and any(q!=old and p['id'] in (q['id'],q.get('oaId')) for q in db):
+                    pending.append(p)
+                    continue
+                changes.append(dict(match=old['id'],j=p['j'],d=key,y=p['y'],oa=p.get('oa'),
+                                    oaId=p.get('id',''),v=p.get('v',''),p=p.get('p',''),issue=p.get('issue','')))
+                merge(db,changes[-1:])
+                continue
+        if matches or not screen(p) or p.get('published_doi'):
+            pending.append(p)
+            continue
+        if online:enrich(p)
+        if p.get('id') and any(p['id'] in (q['id'],q.get('oaId')) for q in db):
+            pending.append(p)
+            continue
+        row={k:p[k] for k in ('id','t','a','j','y','wf','d','oa','ax','ay','pre','cn','v','issue','p') if p.get(k) or p.get(k)==0}
+        if key:row['d']=key
+        if p.get('kind')=='proceedings-article':row['conf']=1
+        if not row.get('cn') and re.search('[一-龥]',row['t']):row['cn']='期刊'
+        row['g']=topic(row['t'])
+        merge(db,[row])
+        row['id']=db[-1]['id']
+        changes.append(row)
+    return changes,pending
+
+
+def link(db,found,changes,online=True):
+    mapping={v:p['id'] for p in db for v in (p['id'],p.get('oaId')) if v}
+    extra={}
+    ids=[]
+    for p in changes:
+        target=p.get('oaId') or p.get('id')
+        if target and re.fullmatch('W[0-9]+',target):ids.append(target)
+    for p in found:
+        if p.get('id') in mapping:
+            extra.setdefault(mapping[p['id']],set()).update(mapping[v] for v in p.get('r',[]) if v in mapping)
+    if ids and online:
+        try:
+            raw=get('https://api.openalex.org/works',filter='cites:'+'|'.join(ids),select='id,referenced_works',per_page=200)
+            for x in json.loads(raw)['results']:
+                src=x['id'].split('/')[-1]
+                if src in mapping:
+                    extra.setdefault(mapping[src],set()).update(mapping[r.split('/')[-1]] for r in x['referenced_works'] if r.split('/')[-1] in ids)
+        except Exception:
+            print('Incoming links unavailable, preserving all known references')
+    for p in db:
+        refs=extra.get(p['id'],set())-set(p['r'])-{p['id']}
+        if refs:changes.append(dict(match=p['id'],r=sorted(refs)))
+
+
+def render(s,changes,success,missing):
+    if not success:raise ValueError('No successful sources')
+    db=records(s)
+    original=copy.deepcopy(db)
+    merge(db,changes)
+    if len(db)-len(original)>30:raise ValueError('Large batch requires review')
+    for p,q in zip(original,db):
+        if p['id']!=q['id'] or not set(p['r'])<=set(q['r']):raise ValueError('Existing record lost')
+    for p in db[len(original):]:
+        if not safe(p):raise ValueError('Invalid new record')
+    changed=db!=original
+    if changed:
+        body=json.dumps(db,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')
+        s=DB_PATTERN.sub(lambda m:'const DB='+body+';',s)
+    for tag in (['updated','checked'] if changed else ['checked']):
+        s,n=re.subn(r'<time id="'+tag+r'" datetime="[^"]+">[^<]+</time>',
+                    f'<time id="{tag}" datetime="{TODAY}">{TODAY}</time>',s)
+        if n!=1:raise ValueError('Missing date')
+    status=', '.join(success)
+    unavailable=', '.join(missing)
+    # Display actual source coverage next to the methods in the bilingual guide.
+    info=f'<p id="scanSources" class="lite"><span>本次检索</span> · {status}'
+    if missing:info+=f'<br><span>未能访问</span> · {unavailable}'
+    info+='</p>'
+    if 'id="scanSources"' in s:
+        s=re.sub('<p id="scanSources"[^>]*>.*?</p>',lambda m:info,s)
+    else:
+        start=s.index('</dialog>',s.index('<dialog id="help">'))
+        s=s[:start]+info+s[start:]
+    if records(s)!=db:raise ValueError('Data encoding failed')
+    return s
+
+
+def main():
+    s=PAGE.read_text()
+    db=records(s)
+    validate(db)
+    found,counts,errors=scan()
+    wf=Path(sys.argv[1])
+    if wf.is_file():
+        rows=json.loads(wf.read_text())
+        counts['Wanfang']=len(rows)
+        found+=rows
+    else:errors['Wanfang']='No public results available'
+    for p in found:
+        if 'summary' in p and p['source']=='arXiv' and p.get('published_doi') and DOI.fullmatch(doi(p['published_doi'])):
+            # A previously indexed preprint can now have a publication DOI.
+            if not any(x.get('ax')==p['ax'] for x in db):continue
+            if any(doi(x['d'])==doi(p['published_doi']) for x in db):continue
+            try:
+                item=get_oa(json.loads(get('https://api.openalex.org/works/https://doi.org/'+quote(doi(p['published_doi']),safe='/'))))
+                if item['kind']=='article':found.append(dict(source='OpenAlex',**item))
+            except Exception:pass
+    if not any(counts.get(k,0)>0 for k in ['arXiv','Crossref model averaging','OpenAlex model averaging']):
+        raise ValueError('No usable literature feed. Nothing published.')
+    changes,pending=decide(db,found)
+    link(db,found,changes)
+    labels={'arXiv':'arXiv','Crossref model averaging':'Crossref (EN)','OpenAlex model averaging':'OpenAlex (EN)',
+            'Crossref 模型平均':'Crossref (ZH)','OpenAlex 模型平均':'OpenAlex (ZH)','Wanfang':'Wanfang'}
+    ok=[labels[k] for k in labels if k in counts]
+    missing=[labels[k] for k in labels if k in errors]
+    result=render(s,changes,ok,missing)
+    added=sum('match' not in p for p in changes)
+    report={'date':str(TODAY),'counts':counts,'unavailable':missing,'updates':changes,
+            'review':[ {k:p[k] for k in ('source','t','d','ax','wf','y') if p.get(k)} for p in pending]}
+    Path('report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+    summary='## FMA Atlas · '+str(TODAY)+'\n\nSources checked: '+', '.join(ok)+'\n\nUnavailable: '+(', '.join(missing) or 'none')+f'\n\nAdded: {added} · Pending candidates: {len(pending)}\n'
+    if missing:print('::warning::Unavailable: '+', '.join(missing))
+    if 'GITHUB_STEP_SUMMARY' in os.environ:Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(summary)
+    print(summary)
+    PAGE.write_text(result)
+
+
+if __name__=='__main__':main()

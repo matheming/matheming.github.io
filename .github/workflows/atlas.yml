@@ -1,0 +1,98 @@
+name: Refresh FMA Atlas
+on:
+  schedule:
+    - cron: '0 1 * * 1'  # 09:00 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/atlas/**'
+      - '.github/workflows/atlas.yml'
+
+concurrency:
+  group: update-fma-atlas
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test screening and version matching
+        run: python3 .github/atlas/test_refresh.py
+      - name: Search public Wanfang records
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wf" --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
+          NODE_PATH="$RUNNER_TEMP/wf/node_modules" node .github/atlas/wanfang.cjs "$RUNNER_TEMP/wanfang.json"
+      - name: Check arXiv, Crossref and OpenAlex, merge and validate
+        run: python3 .github/atlas/refresh.py "$RUNNER_TEMP/wanfang.json"
+      - name: Test both languages on desktop and mobile
+        run: python3 .github/atlas/browser_test.py
+      - name: Save candidates and source coverage
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: screening-report
+          path: report.json
+          retention-days: 30
+      - name: Save tested HTML
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: atlas-page
+          path: model-averaging/index.html
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: atlas-page
+          path: ${{ runner.temp }}/tested
+      - name: Commit only the tested atlas on the original branch tip
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/master | cut -f1)" = "$GITHUB_SHA"
+          page=model-averaging/index.html
+          cp "$RUNNER_TEMP/tested/index.html" "$page"
+          if ! git diff --quiet -- "$page"; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Refresh FMA Atlas ($(TZ=Asia/Shanghai date +%F))" -- "$page"
+            git push origin HEAD:master
+          fi
+      - name: Request branch-based Pages build if the live content differs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! curl -fsSL --max-time 20 "https://matheming.github.io/model-averaging/?before=$GITHUB_RUN_ID" | cmp -s - model-averaging/index.html; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
+      - name: Verify published bytes
+        run: |
+          for i in {1..30}; do
+            if curl -fsSL --max-time 12 "https://matheming.github.io/model-averaging/?run=$GITHUB_RUN_ID&check=$i" | cmp -s - model-averaging/index.html; then
+              echo 'Verified [public atlas](https://matheming.github.io/model-averaging/).' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 12
+          done
+          echo '::error::The live HTML still differs from the tested page.'
+          exit 1
