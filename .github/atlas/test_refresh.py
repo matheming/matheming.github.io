@@ -1,12 +1,39 @@
 import copy
 import unittest
 from atlas import PAGE, records
-from refresh import decide, link, render, screen
+from refresh import decide as classify_batch, assess, link, render, screen
+from classifier import predict
+from unittest.mock import Mock, patch
+
+
+def decide(db,batch,online):
+    ai=Mock()
+    ai.classify.side_effect=lambda p:dict(label='method',field='title',evidence=p['t'])
+    return classify_batch(db,batch,online,ai=ai,decisions=[])
+
 
 sample=dict(source='Crossref model averaging',t='Jackknife model averaging for regression',a=['Test Author'],d='10.1234/test-fma-001',y=2025,kind='journal-article',j='Example journal',id='W999999999990')
 
 
 class Tests(unittest.TestCase):
+    def test_gates(self):
+        ai=Mock()
+        for label in ('unclear','review','other'):
+            ai.classify.return_value=dict(label=label,field='title',evidence=sample['t'])
+            out=[]
+            self.assertFalse(assess(sample,ai,out))
+            self.assertEqual(out[0]['action'],'review')
+        ai.classify.return_value=dict(label='method',field='title',evidence='Model averaging')
+        self.assertFalse(assess(dict(sample,t='Model averaging'),ai,[]))
+        ai.classify.return_value=dict(label='application',field='abstract',evidence='Weights selected using cross-validation.')
+        self.assertTrue(assess(dict(sample,t='Model averaging in panel data',summary='Weights selected using cross-validation.'),ai,[]))
+        self.assertFalse(assess(dict(sample,t='Bayesian model averaging'),ai,[]))
+
+    @patch('classifier.api')
+    def test_invalid_evidence(self,api):
+        api.return_value={'done':True,'message':{'content':'{"label":"method","evidence":4}'}}
+        with self.assertRaises(ValueError):predict(['Paper'])
+
     def test_screen(self):
         self.assertTrue(screen(sample))
         self.assertFalse(screen(dict(sample,t='Bayesian model averaging for regression')))

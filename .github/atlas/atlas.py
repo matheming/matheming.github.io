@@ -39,11 +39,16 @@ def get(url, **params):
                                     '--retry','2','--retry-all-errors','--retry-delay','4','--retry-max-time','30',target])
 
 
+def abstract_text(index):
+    if not index:return ''
+    return ' '.join(w for _,w in sorted((i,w) for w,positions in index.items() for i in positions))
+
+
 def get_oa(x):
     return dict(id=x['id'].split('/')[-1], t=x['title'], y=x['publication_year'],
                 a=[z['author']['display_name'] for z in x['authorships']],
                 j=((x['primary_location'] or {}).get('source') or {}).get('display_name',''),
-                d=doi(x['doi']), oa=x['cited_by_count'],
+                d=doi(x['doi']), oa=x['cited_by_count'],summary=abstract_text(x.get('abstract_inverted_index')),
                 r=[r.split('/')[-1] for r in x['referenced_works']], kind=x['type'])
 
 
@@ -91,7 +96,7 @@ def scan():
                        issue=x.get('issue',''),kind=x.get('type'))
     def openalex(query):
         raw=get('https://api.openalex.org/works',filter='title.search:"'+query+'",from_publication_date:'+start+',to_publication_date:'+str(TODAY),
-                sort='publication_date:desc',per_page=200,select='id,title,publication_year,authorships,primary_location,doi,cited_by_count,referenced_works,type')
+                sort='publication_date:desc',per_page=200,select='id,title,publication_year,authorships,primary_location,doi,cited_by_count,referenced_works,type,abstract_inverted_index')
         items=json.loads(raw)['results']
         if not items and query.isascii(): raise ValueError('empty OpenAlex response')
         for x in items:

@@ -7,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 from urllib.parse import quote
+from classifier import Classifier
 from atlas import PAGE, TODAY, DB_PATTERN, get, get_oa, doi, merge, names, norm, records, scan, validate
 
 DOI = re.compile(r'10\.\d{4,9}/[-._;()/:a-z0-9+]+',re.I)
@@ -66,10 +67,37 @@ def enrich(p):
     time.sleep(.4)
 
 
-def decide(db,found,online=True):
+def assess(p,ai,decisions):
+    # Preclude unsupported records and use deterministic criteria independently of the model.
+    if p.get('truncated') or (p['source'] not in ('arXiv','Wanfang') and
+            p.get('kind') not in ('journal-article','article','proceedings-article')):return False
+    if p['source']!='arXiv' and p.get('d','').startswith(('10.48550/','10.5281/','10.6084/','10.2139/')):return False
+    rule=screen(p)
+    result=ai.classify(p)
+    yes=result['label'] in ('method','application')
+    # A bare mention in a title does not establish the method.
+    evidence=result.get('evidence','')
+    specific=bool(STRONG.search(evidence) or METHOD.search(evidence))
+    enough=specific and (result.get('field')=='abstract' or bool(STRONG.search(p['t'])))
+    accept=rule and yes and enough
+    decision='include' if accept else 'exclude' if not rule and result['label']=='other' else 'review'
+    decisions.append({**{k:p[k] for k in ('source','t','d','ax','wf') if p.get(k)},
+                      **result,'rule':rule,'action':decision})
+    return accept
+
+
+def decide(db,found,online=True,*,ai,decisions):
     pending=[]
     changes=[]
-    for p in sorted(found,key=lambda x: x['source']=='arXiv'):
+    # Reuse the longest available abstract when two indexes agree on both DOI and title.
+    abstracts={}
+    for p in found:
+        if p.get('d') and p.get('summary'):
+            k=(doi(p['d']),norm(p['t']))
+            abstracts[k]=max(abstracts.get(k,''),p['summary'],key=len)
+    for p in sorted(found,key=lambda x:(x['source']=='arXiv',not screen(x),-int(x.get('y') or 0))):
+        if p.get('d') and (doi(p['d']),norm(p['t'])) in abstracts:
+            p['summary']=abstracts[doi(p['d']),norm(p['t'])]
         key=doi(p.get('d'))
         ax=p.get('ax')
         if key and any(doi(q['d'])==key for q in db):continue
@@ -93,7 +121,7 @@ def decide(db,found,online=True):
                                     oaId=p.get('id',''),v=p.get('v',''),p=p.get('p',''),issue=p.get('issue','')))
                 merge(db,changes[-1:])
                 continue
-        if matches or not screen(p) or p.get('published_doi'):
+        if matches or p.get('published_doi') or not assess(p,ai,decisions):
             pending.append(p)
             continue
         if online:enrich(p)
@@ -192,7 +220,18 @@ def main():
             except Exception:pass
     if not any(counts.get(k,0)>0 for k in ['arXiv','Crossref model averaging','OpenAlex model averaging']):
         raise ValueError('No usable literature feed. Nothing published.')
-    changes,pending=decide(db,found)
+    ai=Classifier()
+    decisions=[]
+    changes,pending=decide(db,found,ai=ai,decisions=decisions)
+    audit=ai.report(decisions)
+    calls=len(ai.cache)
+    added_ai=sum(row['action']=='include' for row in decisions)
+    if not ai.ready or ai.errors:
+        print('::warning::AI screening unavailable or incomplete. Unclassified papers are held for review.')
+    print('AI status',ai.status,'inferences',calls,'counts',audit['counts'],flush=True)
+    if 'GITHUB_OUTPUT' in os.environ:
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+            print(f'ai={ai.status} {calls} texts, {added_ai} accepted',file=f)
     link(db,found,changes)
     labels={'arXiv':'arXiv','Crossref model averaging':'Crossref (EN)','OpenAlex model averaging':'OpenAlex (EN)',
             'Crossref 模型平均':'Crossref (ZH)','OpenAlex 模型平均':'OpenAlex (ZH)','Wanfang':'Wanfang','Wanfang remaining':'Wanfang (partial)'}
@@ -200,10 +239,14 @@ def main():
     missing=[labels[k] for k in labels if k in errors]
     result=render(s,changes,ok,missing)
     added=sum('match' not in p for p in changes)
-    report={'date':str(TODAY),'counts':counts,'unavailable':missing,'updates':changes,
-            'review':[ {k:p[k] for k in ('source','t','d','ax','wf','y') if p.get(k)} for p in pending]}
+    report={'ai':audit,'date':str(TODAY),'counts':counts,'unavailable':missing,'updates':changes,
+            'review':[ {k:p[k] for k in ('source','t','d','ax','wf','y') if p.get(k)} for p in pending
+                       if not any(q['action']=='exclude' and q['source']==p['source'] and q['t']==p['t'] for q in decisions)]}
     Path('report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
-    summary='## FMA Atlas · '+str(TODAY)+'\n\nSources checked: '+', '.join(ok)+'\n\nUnavailable: '+(', '.join(missing) or 'none')+f'\n\nAdded: {added} · Pending candidates: {len(pending)}\n'
+    summary='## FMA Atlas · '+str(TODAY)+'\n\nSources checked: '+', '.join(ok)+'\n\nUnavailable: '+(', '.join(missing) or 'none')+f'\n\nAdded: {added} · Pending candidates: {len(report["review"])}\n'
+    summary+=f"\nAI screening: {ai.status} · {calls} distinct inferences · {len(ai.controls)} control examples\n"
+    summary+='\n'.join(f'- {k}: {v}' for k,v in audit['counts'].items())+'\n'
+    summary+='\nSee screening-report/report.json for labels, evidence and disagreements.\n'
     if missing:print('::warning::Unavailable: '+', '.join(missing))
     if 'GITHUB_STEP_SUMMARY' in os.environ:Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(summary)
     print(summary)

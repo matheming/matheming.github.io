@@ -19,7 +19,9 @@ jobs:
   scan:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 29
+    outputs:
+      ai: ${{ steps.refresh.outputs.ai }}
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -28,13 +30,18 @@ jobs:
           persist-credentials: false
       - name: Test screening and version matching
         run: python3 .github/atlas/test_refresh.py
+      - name: Start local Qwen inference (no external inference API)
+        timeout-minutes: 6
+        continue-on-error: true
+        run: bash .github/atlas/start-model.sh
       - name: Search public Wanfang records
         timeout-minutes: 4
         continue-on-error: true
         run: |
           npm install --prefix "$RUNNER_TEMP/wf" --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
           NODE_PATH="$RUNNER_TEMP/wf/node_modules" node .github/atlas/wanfang.cjs "$RUNNER_TEMP/wanfang.json"
-      - name: Check arXiv, Crossref and OpenAlex, merge and validate
+      - name: Check sources, classify new candidates, merge and validate
+        id: refresh
         run: python3 .github/atlas/refresh.py "$RUNNER_TEMP/wanfang.json"
       - name: Test both languages on desktop and mobile
         run: python3 .github/atlas/browser_test.py
@@ -55,6 +62,7 @@ jobs:
 
   publish:
     needs: scan
+    name: "Publish (AI ${{ needs.scan.outputs.ai }})"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
