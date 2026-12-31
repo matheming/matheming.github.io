@@ -392,8 +392,8 @@ for(let p of DB){
 for(let p of DB)for(let q of p.out)q.in.push(p);
 for(let p of DB){p.out.sort((a,b)=>b.in.length-a.in.length);p.links=new Set([...p.in,...p.out,p])}
 const years=[...new Set(DB.map(p=>p.y))].sort((a,b)=>a-b);
-$('year').innerHTML+=years.slice().reverse().map(y=>'<option>'+y+'</option>').join('');
-$('topic').innerHTML+=groups.map((g,i)=>'<option value="'+i+'">'+g+'</option>').join('');
+$('year').insertAdjacentHTML('beforeend',years.slice().reverse().map(y=>'<option>'+y+'</option>').join(''));
+$('topic').insertAdjacentHTML('beforeend',groups.map((g,i)=>'<option value="'+i+'">'+g+'</option>').join(''));
 $('period').textContent=years[0]+' – '+years.at(-1);
 function setTotal(){$('total').textContent=L('共 ',"")+DB.length+L(' 篇 · '," papers · ")+fmt(DB.reduce((n,p)=>n+p.r.length,0))+L(' 条库内引用'," citation links")}
 setTotal();
